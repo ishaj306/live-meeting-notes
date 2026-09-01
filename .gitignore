@@ -1,0 +1,29 @@
+# Environment & config
+.env
+.env.local
+*.pyc
+__pycache__/
+
+# Audio & model files (large, regenerate locally)
+*.wav
+*.mp3
+*.m4a
+models/
+.cache/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+.pytest_cache/
+htmlcov/
+
+# Output notes (user-specific)
+MeetingNotes/
