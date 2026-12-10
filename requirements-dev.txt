@@ -1,0 +1,5 @@
+# Test-only dependencies. The tests don't need faster-whisper, sounddevice or a
+# running Ollama: network calls are mocked and audio code isn't imported.
+pytest>=8.0
+requests>=2.31
+python-dotenv>=1.0.0

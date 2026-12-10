@@ -27,3 +27,7 @@ htmlcov/
 
 # Output notes (user-specific)
 MeetingNotes/
+
+# Virtual environments
+.venv/
+venv/
