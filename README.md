@@ -183,6 +183,8 @@ WHISPER_COMPUTE_TYPE=float16
 ├── note_writer.py     # Markdown rendering + de-duplication
 ├── config.py          # All settings (env-overridable)
 ├── requirements.txt   # Python dependencies
+├── requirements-dev.txt # Test-only dependencies
+├── tests/             # pytest suite (summarizer + note writer)
 ├── .env.example       # Config template
 └── README.md
 ```
@@ -198,6 +200,18 @@ WHISPER_COMPUTE_TYPE=float16
    repeat itself.
 4. New items are merged into the note, atomically written to disk.
 5. Obsidian sees the file change and re-renders the note. Live.
+
+## Running the tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+The tests cover the summarizer's JSON parsing and normalization (Ollama calls
+are mocked) and the note writer's de-duplication and Markdown rendering. They
+don't need a microphone, faster-whisper or a running Ollama. CI runs them on
+every push and pull request.
 
 ## Roadmap
 
