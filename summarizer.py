@@ -57,6 +57,12 @@ def _build_context(existing: dict) -> str:
     )
 
 
+def _clean(value) -> str:
+    """One-line, trimmed string. Multi-line model output would otherwise break
+    the Markdown list it's rendered into; None/null becomes ""."""
+    return "" if value is None else " ".join(str(value).split())
+
+
 def _extract_json(text: str) -> dict:
     """Pull the first JSON object out of the model output, tolerantly."""
     text = text.strip()
@@ -103,9 +109,18 @@ def summarize(new_transcript: str, existing: dict) -> dict:
             timeout=120,
         )
         resp.raise_for_status()
-        content = resp.json().get("message", {}).get("content", "")
+        body = resp.json()
     except requests.RequestException as e:
         print(f"[summarizer] Ollama request failed: {e}")
+        return empty
+
+    # Guard against unexpected response shapes (e.g. {"message": null} or an
+    # error payload). An exception here would kill the summarizer thread and
+    # silently stop all further note updates for the rest of the meeting.
+    message = body.get("message") if isinstance(body, dict) else None
+    content = message.get("content") if isinstance(message, dict) else None
+    if not isinstance(content, str):
+        print("[summarizer] Unexpected Ollama response; skipping this segment.")
         return empty
 
     data = _extract_json(content)
@@ -117,20 +132,20 @@ def summarize(new_transcript: str, existing: dict) -> dict:
     for key in ("key_points", "decisions", "questions"):
         val = data.get(key, [])
         if isinstance(val, list):
-            out[key] = [str(x).strip() for x in val if str(x).strip()]
+            out[key] = [_clean(x) for x in val if _clean(x)]
 
     actions = data.get("action_items", [])
     if isinstance(actions, list):
         norm = []
         for a in actions:
-            if isinstance(a, dict) and str(a.get("task", "")).strip():
+            if isinstance(a, dict) and _clean(a.get("task")):
                 norm.append({
-                    "task": str(a.get("task", "")).strip(),
-                    "owner": str(a.get("owner", "")).strip(),
-                    "deadline": str(a.get("deadline", "")).strip(),
+                    "task": _clean(a.get("task")),
+                    "owner": _clean(a.get("owner")),
+                    "deadline": _clean(a.get("deadline")),
                 })
-            elif isinstance(a, str) and a.strip():
-                norm.append({"task": a.strip(), "owner": "", "deadline": ""})
+            elif isinstance(a, str) and _clean(a):
+                norm.append({"task": _clean(a), "owner": "", "deadline": ""})
         out["action_items"] = norm
 
     return out
